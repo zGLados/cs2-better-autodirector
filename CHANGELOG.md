@@ -1,6 +1,19 @@
 # CS2 Better Auto Director - Changelog
 
-## Version 0.4.0 (Current)
+## Unreleased
+
+### New Features
+- **Update check**: on start the app asks GitHub once for the latest release and shows a notice in the dashboard when a newer version exists (can be switched off in Settings → Updates).
+- **One-click update** for installed versions: downloads the installer (size and SHA-256 checked), installs it silently into the same folder and restarts the app. Portable copies get a download link.
+- The version is shown next to the title and in the settings.
+
+### Changes
+- CI writes the version into the exe (`-ldflags "-X main.Version=..."`) and fails a tag build if the tag doesn't match `AppVersion` in `scripts/installer.iss`; manual builds are marked `<version>-dev+<commit>`.
+- The installer starts the app again after a one-click update and doesn't copy the CS2 configs again then.
+
+---
+
+## Version 0.4.0
 
 ### New Features
 - **Aim awareness**: encounters use the aim direction from GSI (duel bonus when players look at each other, malus when nobody looks at the other – probably a wall); the damage dealer is the enemy aiming at the victim, not just the nearest one.

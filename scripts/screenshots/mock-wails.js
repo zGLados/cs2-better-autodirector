@@ -1,9 +1,12 @@
 // Fake Wails backend for the documentation screenshots.
 // Replaces window.go.main.App and window.runtime with sample data, so the real
 // frontend (gui/frontend) can run in a normal browser. Player names are made up.
-// Mode: ?mode=prediction shows the kill-prediction camera mode.
+// Mode: ?mode=prediction shows the kill-prediction camera mode,
+// ?update=1 shows the update notice.
 (() => {
-    const prediction = new URLSearchParams(location.search).get('mode') === 'prediction';
+    const params = new URLSearchParams(location.search);
+    const prediction = params.get('mode') === 'prediction';
+    const updateAvailable = params.get('update') === '1';
     const listeners = {};
 
     const players = [
@@ -50,8 +53,10 @@
         upset_victory_bonus: 150, sniper_kill_bonus: 100, damage_dealt_duration: 5,
         upset_victory_duration: 8, sniper_kill_duration: 5, max_encounter_distance: 1500,
         max_damage_dist_normal: 1500, max_damage_dist_sniper: 3000, min_health_loss: 20,
-        vertical_diff_threshold: 250, kill_prediction: prediction,
+        vertical_diff_threshold: 250, kill_prediction: prediction, disable_update_check: false,
     };
+
+    const version = '0.4.0';
 
     const ok = (v) => Promise.resolve(v);
     window.go = { main: { App: {
@@ -66,11 +71,17 @@
         GetSettings: () => ok({ ...settings }),
         SaveSettings: () => ok(), ResetSettings: () => ok(),
         ExportSettings: () => ok(), ImportSettings: () => ok(),
+        GetVersion: () => ok(version),
+        CheckForUpdate: () => ok(updateAvailable
+            ? { CurrentVersion: version, LatestVersion: '0.4.1', Available: true, CanInstall: true, Checked: true,
+                ReleaseURL: 'https://github.com/zGLados/cs2-better-autodirector/releases/latest' }
+            : { CurrentVersion: version, LatestVersion: version, Available: false, Checked: true }),
+        InstallUpdate: () => ok(),
     } } };
 
     window.runtime = {
         EventsOnMultiple: (name, cb) => { (listeners[name] ||= []).push(cb); return () => {}; },
-        EventsOff: () => {}, EventsOffAll: () => {},
+        EventsOff: () => {}, EventsOffAll: () => {}, BrowserOpenURL: () => {},
         EventsEmit: (name, ...data) => (listeners[name] || []).forEach((cb) => cb(...data)),
         LogPrint() {}, LogTrace() {}, LogDebug() {}, LogInfo() {}, LogWarning() {}, LogError() {}, LogFatal() {},
     };

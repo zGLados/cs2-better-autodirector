@@ -66,6 +66,7 @@ Welcome to the documentation hub for CS2 Better Auto Director - an intelligent a
 - `gui/autodirector.go` - Camera switching algorithm
 - `gui/director/` - Camera decision logic: priorities, events, kill-prediction model (no app dependencies, also used by `tools/replay`)
 - `gui/director_bridge.go` - Connects the director package to the app (logging, settings)
+- `gui/update/` + `gui/updater.go` - Update check against GitHub releases and one-click update
 - `gui/spectator_controller.go` - CS2 keyboard control
 
 ---

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"cs2-autodirector-gui/director"
+	"cs2-autodirector-gui/update"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -28,6 +29,11 @@ type App struct {
 	lastGameState            map[string]interface{}
 	predictionActive         bool               // Kill-prediction camera mode is on
 	killChances              map[string]float64 // SteamID -> P(kill in next 3 s), prediction mode only
+
+	// Update check (once per app start, see updater.go)
+	updateMu      sync.Mutex
+	updateInfo    *UpdateInfo
+	latestRelease *update.Release
 }
 
 // Statistics holds runtime statistics

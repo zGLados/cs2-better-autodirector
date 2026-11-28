@@ -36,16 +36,32 @@ jobs:
         run: choco install innosetup -y
         shell: powershell
       
-      - name: Test camera logic
+      - name: Test camera logic and updater
         run: |
           cd gui
-          go test ./director/
+          go test ./director/ ./update/
         shell: powershell
+
+      # Tag builds: version = tag (must match AppVersion in installer.iss).
+      # Manual runs: "<AppVersion>-dev+<commit>" (never offered as an update).
+      - name: Determine version
+        id: version
+        run: |
+          $iss = (Select-String -Path scripts\installer.iss -Pattern '^AppVersion=(.+)$').Matches[0].Groups[1].Value.Trim()
+          if ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $v = $env:GITHUB_REF_NAME.Substring(1)
+            if ($v -ne $iss) { throw "Tag v$v does not match AppVersion=$iss in scripts/installer.iss" }
+          } else {
+            $v = "$iss-dev+$($env:GITHUB_SHA.Substring(0,7))"
+          }
+          Write-Host "Version: $v"
+          "version=$v" >> $env:GITHUB_OUTPUT
+        shell: pwsh  # PowerShell 7 writes GITHUB_OUTPUT as UTF-8 (5.1 would use UTF-16)
 
       - name: Build GUI Application
         run: |
           cd gui
-          wails build -skipbindings
+          wails build -skipbindings -ldflags "-X main.Version=${{ steps.version.outputs.version }}"
         shell: powershell
       
       - name: Build Installer

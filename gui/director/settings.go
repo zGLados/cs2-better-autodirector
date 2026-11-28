@@ -26,6 +26,11 @@ type Settings struct {
 
 	// Camera Mode
 	KillPrediction bool `json:"kill_prediction"` // Experimental: pick the camera with the kill-prediction model in live rounds
+
+	// App
+	// Stored inverted so settings files from older versions (without the
+	// field) keep the update check on.
+	DisableUpdateCheck bool `json:"disable_update_check"` // Don't ask GitHub for a new version on start
 }
 
 // NewDefaultSettings returns settings with default values

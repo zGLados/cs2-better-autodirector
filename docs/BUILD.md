@@ -245,6 +245,22 @@ wails build -skipbindings
 
 ---
 
+## Version Number
+
+The app shows its version and uses it for the update check. It is set at build time:
+
+```bash
+wails build -skipbindings -ldflags "-X main.Version=0.4.1"
+```
+
+- `scripts/build-installer.ps1` takes it from `AppVersion` in `scripts/installer.iss`.
+- CI takes it from the tag (and fails if the tag doesn't match `AppVersion`); manual CI runs get `<AppVersion>-dev+<commit>`.
+- Builds without it show "dev build" and skip the update check.
+
+**Releasing:** set `AppVersion` in `scripts/installer.iss` (and the CHANGELOG), then push the tag `vX.Y.Z`. Users of older versions see the update notice on their next start.
+
+---
+
 ## Documentation Screenshots
 
 The screenshots in `docs/images/` are taken from the real frontend with a fake backend (sample data, made-up player names). After changing the UI, regenerate them (needs Docker only):

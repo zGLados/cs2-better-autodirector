@@ -2,8 +2,8 @@ import './style.css';
 import './app.css';
 import './dashboard.css';
 
-import { StartAutoDirector, StopAutoDirector, GetStatus, GetPlayers, GetEncounters, GetStatistics, GetSettings, SaveSettings, ResetSettings, ExportSettings, ImportSettings } from '../wailsjs/go/main/App';
-import {EventsOn} from '../wailsjs/runtime/runtime';
+import { StartAutoDirector, StopAutoDirector, GetStatus, GetPlayers, GetEncounters, GetStatistics, GetSettings, SaveSettings, ResetSettings, ExportSettings, ImportSettings, GetVersion, CheckForUpdate, InstallUpdate } from '../wailsjs/go/main/App';
+import {EventsOn, BrowserOpenURL} from '../wailsjs/runtime/runtime';
 
 // Global state
 let isRunning = false;
@@ -13,6 +13,9 @@ let currentPage = 'dashboard'; // Track current page
 let lastPlayersData = [];       // Last players received (to re-render the scoreboard)
 let currentPlayerID = '';       // SteamID currently on camera
 let killChances = null;         // SteamID -> P(kill in next 3 s), prediction mode only
+let appVersion = '';            // "0.4.1", or "dev" for local builds
+let updateInfo = null;          // Result of the update check (once per app start)
+let updateInstalling = false;
 
 // Initialize dashboard
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,6 +33,7 @@ function showPage(page) {
         updateControlButtons(); // Keep Start/Stop right after coming back from settings
         if (logs.length > 0) updateLogsDisplay();
         updateStatus(); // Show camera mode and state right away
+        showVersionAndUpdate();
     } else if (page === 'settings') {
         initSettings();
         setupSettingsListeners();
@@ -42,7 +46,7 @@ function initDashboard() {
             <!-- Header -->
             <header class="dashboard-header">
                 <div class="header-content">
-                    <h1>🎮 CS2 Auto Director</h1>
+                    <h1>🎮 CS2 Auto Director <span id="appVersion" class="app-version"></span></h1>
                     <div class="header-controls">
                         <button id="settingsBtn" class="btn btn-secondary" style="white-space: nowrap; flex-shrink: 0;">⚙️ Settings</button>
                         <button id="startBtn" class="btn btn-success" style="white-space: nowrap; flex-shrink: 0;">▶ Start</button>
@@ -50,6 +54,9 @@ function initDashboard() {
                     </div>
                 </div>
             </header>
+
+            <!-- Update notice (filled by showVersionAndUpdate) -->
+            <div id="updateBanner" class="update-banner" hidden></div>
 
             <!-- Main Content -->
             <div class="dashboard-content">
@@ -197,6 +204,86 @@ function setupEventListeners() {
                 console.error(err);
             }
         });
+    }
+}
+
+// ============================================================================
+// VERSION & UPDATES
+// ============================================================================
+
+async function showVersionAndUpdate() {
+    try {
+        if (!appVersion) appVersion = await GetVersion();
+        const el = document.getElementById('appVersion');
+        if (el) el.textContent = appVersion === 'dev' ? 'dev build' : `v${appVersion}`;
+
+        if (!updateInfo) {
+            updateInfo = await CheckForUpdate();
+            if (updateInfo.Available) {
+                addLog(`🎉 Update available: v${updateInfo.LatestVersion} (installed: v${updateInfo.CurrentVersion})`);
+            }
+        }
+        renderUpdateBanner();
+    } catch (err) {
+        console.error('Update check failed:', err);
+    }
+}
+
+function renderUpdateBanner() {
+    const banner = document.getElementById('updateBanner');
+    if (!banner) return;
+    if (!updateInfo || !updateInfo.Available) {
+        banner.hidden = true;
+        return;
+    }
+
+    const action = updateInfo.CanInstall
+        ? `<button id="installUpdateBtn" class="btn btn-success">⬇ Install update</button>`
+        : `<button id="downloadUpdateBtn" class="btn btn-success">⬇ Download</button>`;
+    banner.innerHTML = `
+        <span class="update-text">🎉 <strong>Version ${escapeHtml(updateInfo.LatestVersion)}</strong> is available (installed: ${escapeHtml(updateInfo.CurrentVersion)})</span>
+        <span class="update-actions">
+            <button id="releaseNotesBtn" class="btn btn-secondary">📄 Release notes</button>
+            ${action}
+        </span>
+    `;
+    banner.hidden = false;
+
+    document.getElementById('releaseNotesBtn').addEventListener('click', () => BrowserOpenURL(updateInfo.ReleaseURL));
+    const downloadBtn = document.getElementById('downloadUpdateBtn');
+    if (downloadBtn) {
+        // Portable copy: open the release page to download the new exe
+        downloadBtn.addEventListener('click', () => BrowserOpenURL(updateInfo.ReleaseURL));
+    }
+    const installBtn = document.getElementById('installUpdateBtn');
+    if (installBtn) {
+        if (updateInstalling) {
+            installBtn.disabled = true;
+            installBtn.textContent = '⏳ Installing...';
+        }
+        installBtn.addEventListener('click', installUpdate);
+    }
+}
+
+async function installUpdate() {
+    if (!confirm(`Install version ${updateInfo.LatestVersion} now?\n\nThe app closes, the update is installed and the app starts again.`)) {
+        return;
+    }
+    const btn = document.getElementById('installUpdateBtn');
+    updateInstalling = true;
+    btn.disabled = true;
+    btn.textContent = '⏳ Downloading...';
+    addLog(`⬇️ Downloading update v${updateInfo.LatestVersion}...`);
+    try {
+        await InstallUpdate();
+        btn.textContent = '⏳ Installing...';
+        addLog('🔄 Installer started - the app restarts in a moment');
+    } catch (err) {
+        updateInstalling = false;
+        btn.disabled = false;
+        btn.textContent = '⬇ Install update';
+        addLog(`❌ Update failed: ${err}`);
+        alert('Update failed: ' + err + '\n\nYou can download it from the release page instead.');
     }
 }
 
@@ -617,6 +704,20 @@ function initSettings() {
                             </div>
                         </div>
 
+                        <!-- Updates -->
+                        <div class="settings-section">
+                            <h2>🔔 Updates</h2>
+                            <div class="settings-grid">
+                                <div class="setting-item">
+                                    <label class="checkbox-label" for="checkUpdates">
+                                        <input type="checkbox" id="checkUpdates">
+                                        Check for updates on start
+                                    </label>
+                                    <span class="setting-help">Asks GitHub once per start if a new version exists (nothing else is sent). Installed version: <span id="settingsVersion">-</span></span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Action Buttons -->
                         <div class="settings-actions">
                             <div class="settings-actions-left">
@@ -656,6 +757,9 @@ async function loadSettings() {
         document.getElementById('minHealthLoss').value = settings.min_health_loss;
         document.getElementById('verticalDiffThreshold').value = settings.vertical_diff_threshold;
         document.getElementById('cameraModeSelect').value = settings.kill_prediction ? 'prediction' : 'encounter';
+        document.getElementById('checkUpdates').checked = !settings.disable_update_check;
+        const version = appVersion || await GetVersion();
+        document.getElementById('settingsVersion').textContent = version === 'dev' ? 'dev build (no update check)' : `v${version}`;
     } catch (err) {
         console.error('Failed to load settings:', err);
         alert('Failed to load settings: ' + err);
@@ -686,6 +790,7 @@ function setupSettingsListeners() {
             min_health_loss: parseInt(document.getElementById('minHealthLoss').value),
             vertical_diff_threshold: parseFloat(document.getElementById('verticalDiffThreshold').value),
             kill_prediction: document.getElementById('cameraModeSelect').value === 'prediction',
+            disable_update_check: !document.getElementById('checkUpdates').checked,
         };
 
         try {

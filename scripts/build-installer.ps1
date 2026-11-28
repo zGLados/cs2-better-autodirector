@@ -49,9 +49,11 @@ if (-not $wailsPath) {
 Write-Host "[2/3] Building GUI application..." -ForegroundColor Yellow
 Write-Host ""
 
-# Build the GUI
+# Build the GUI with the version from installer.iss (shown in the app, used by the update check)
+$appVersion = (Select-String -Path "$PSScriptRoot\installer.iss" -Pattern '^AppVersion=(.+)$').Matches[0].Groups[1].Value.Trim()
+Write-Host "Version: $appVersion"
 Set-Location "$PSScriptRoot\..\gui"
-$buildResult = & wails build -skipbindings 2>&1
+$buildResult = & wails build -skipbindings -ldflags "-X main.Version=$appVersion" 2>&1
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "ERROR: GUI build failed!" -ForegroundColor Red

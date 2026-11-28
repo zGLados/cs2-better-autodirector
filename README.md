@@ -78,6 +78,20 @@ Click **⚙️ Settings** to change the camera mode and the priority values. Set
 
 ![Dashboard in kill-prediction mode with kill chances](docs/images/dashboard-prediction.png)
 
+### 5. Updates
+
+The installed version is shown next to the title. On start the app asks GitHub once whether a newer release exists; if so, a notice appears:
+
+![Update notice in the dashboard](docs/images/update-banner.png)
+
+- **⬇ Install update** (installer version): downloads the new installer, checks its size and SHA-256 checksum, installs it silently into the same folder and starts the app again. Your settings stay.
+- **⬇ Download** (portable exe): opens the release page to download the new exe.
+- **📄 Release notes**: what is new.
+
+The check sends nothing but the request for the latest release (no personal data) and can be switched off in **⚙️ Settings → 🔔 Updates**:
+
+![Updates section in the settings](docs/images/settings-updates.png)
+
 ---
 
 ## 📂 Project Structure

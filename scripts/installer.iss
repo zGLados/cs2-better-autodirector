@@ -48,6 +48,8 @@ Name: "copygsiconfig"; Description: "Copy the CS2 configs (Game State Integratio
 [Run]
 Filename: "https://github.com/zGLados/cs2-better-autodirector"; Description: "Open GitHub Repository"; Flags: postinstall shellexec skipifsilent unchecked
 Filename: "{app}\cs2-better-autodirector.exe"; Description: "Launch CS2 Better Auto Director"; Flags: postinstall nowait skipifsilent; Check: not IsAdminInstallMode
+; One-click update from the app (/SILENT /autoupdate=1): start the new version again
+Filename: "{app}\cs2-better-autodirector.exe"; Flags: nowait; Check: IsAutoUpdate
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}"
@@ -56,6 +58,12 @@ Type: filesandordirs; Name: "{app}"
 var
   CS2ConfigPage: TInputDirWizardPage;
   CS2ConfigPath: String;
+
+// True when the app started this installer for a one-click update
+function IsAutoUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:autoupdate|0}') = '1';
+end;
 
 function GetCS2ConfigPath(): String;
 var
@@ -130,8 +138,9 @@ var
 begin
   if CurStep = ssPostInstall then
   begin
-    // Only copy if task is selected
-    if WizardIsTaskSelected('copygsiconfig') then
+    // Only copy if task is selected; not during a one-click update (the CS2
+    // configs are already in place and an error box would interrupt it)
+    if WizardIsTaskSelected('copygsiconfig') and not IsAutoUpdate() then
     begin
       CS2ConfigPath := CS2ConfigPage.Values[0];
       // GSI config (game data for the app) and the spectator key bindings
