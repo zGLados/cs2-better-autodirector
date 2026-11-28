@@ -7,13 +7,13 @@
 **Windows:**
 ```powershell
 # Go (https://go.dev/dl/), Node.js (https://nodejs.org/), then:
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
 ```
 
 **Linux (Ubuntu/Debian 24.04+):**
 ```bash
 sudo apt install golang nodejs npm build-essential libgtk-3-dev libwebkit2gtk-4.1-dev
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
 ```
 
 ### 2. Build
@@ -48,11 +48,11 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 
 #### Windows
 
-1. **Go 1.22+**: https://go.dev/dl/
+1. **Go 1.24+**: https://go.dev/dl/
 2. **Node.js LTS**: https://nodejs.org/
 3. **Wails CLI v2.11+**:
    ```powershell
-   go install github.com/wailsapp/wails/v2/cmd/wails@latest
+   go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
    ```
 
 Restart terminal after installation.
@@ -62,7 +62,7 @@ Restart terminal after installation.
 
 #### Linux
 
-1. **Go 1.22+**: https://go.dev/dl/
+1. **Go 1.24+**: https://go.dev/dl/
 2. **Node.js LTS**: https://nodejs.org/
 3. **Build Dependencies**:
    ```bash
@@ -79,7 +79,7 @@ Restart terminal after installation.
 
 4. **Wails CLI v2.11+**:
    ```bash
-   go install github.com/wailsapp/wails/v2/cmd/wails@latest
+   go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
    export PATH="$PATH:$(go env GOPATH)/bin"
    ```
 
@@ -210,7 +210,7 @@ CS2BetterAutoDirector-Setup.exe /VERYSILENT /DIR="D:\Games\CS2AutoDirector"
 
 **"wails: command not found":**
 ```powershell
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
 # Terminal neustarten
 ```
 

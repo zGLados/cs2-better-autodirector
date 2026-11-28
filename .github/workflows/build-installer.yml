@@ -19,7 +19,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version-file: gui/go.mod
           cache-dependency-path: gui/go.sum
       
       - name: Setup Node.js
@@ -28,13 +28,20 @@ jobs:
           node-version: '20'
       
       - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        # Same Wails version as gui/go.mod (the CLI must match the library)
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.11.0
         shell: powershell
       
       - name: Install Inno Setup
         run: choco install innosetup -y
         shell: powershell
       
+      - name: Test camera logic
+        run: |
+          cd gui
+          go test ./director/
+        shell: powershell
+
       - name: Build GUI Application
         run: |
           cd gui

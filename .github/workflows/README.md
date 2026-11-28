@@ -11,14 +11,15 @@ Automated build pipelines for creating Windows installers on GitHub's servers.
 - **Manual dispatch**: Actions → "Build Windows Installer" → Run workflow
 
 **What it does:**
-1. Sets up Go 1.22 + Node.js 20 + Wails CLI
-2. Installs Inno Setup (via Chocolatey, ~30 sec)
-3. Builds GUI application (`wails build -skipbindings`)
-4. Compiles installer (`ISCC.exe installer.iss`)
-5. Uploads artifacts (90 days retention):
+1. Sets up Go (version from `gui/go.mod`) + Node.js 20 + Wails CLI v2.11.0 (same as `gui/go.mod`)
+2. Runs the camera logic tests (`go test ./director/`)
+3. Installs Inno Setup (via Chocolatey, ~30 sec)
+4. Builds GUI application (`wails build -skipbindings`)
+5. Compiles installer (`ISCC.exe installer.iss`)
+6. Uploads artifacts (90 days retention):
    - Portable EXE: `cs2-better-autodirector.exe`
    - Installer: `CS2BetterAutoDirector-Setup.exe`
-6. Creates GitHub Release (if triggered by tag)
+7. Creates GitHub Release (if triggered by tag)
 
 **Build time:** ~5-7 minutes
 
@@ -74,7 +75,7 @@ git push origin v0.3.1
 
 **Build fails at Wails:**
 - Ensure `gui/go.mod` and `gui/go.sum` are committed
-- Check Go version matches workflow (1.22)
+- Check the Go version in `gui/go.mod` (the workflow uses it)
 
 **Installer not created:**
 - Verify `gui/build/bin/cs2-better-autodirector.exe` exists after build
@@ -94,7 +95,7 @@ git push origin v0.3.1
 
 **Build fails at Wails:**
 - Ensure `gui/go.mod` and `gui/go.sum` are committed
-- Check Go version matches workflow (1.22)
+- Check the Go version in `gui/go.mod` (the workflow uses it)
 - Verify pkg-config can find webkit2gtk-4.0 (via symlink on Ubuntu 24.04+)
 - Check if symlink exists: `ls -la /usr/lib/x86_64-linux-gnu/pkgconfig/webkit2gtk-4.0.pc`
 

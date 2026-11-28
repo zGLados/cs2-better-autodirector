@@ -1,6 +1,6 @@
 # CS2 Better Auto Director - Changelog
 
-## Unreleased
+## Version 0.4.0 (Current)
 
 ### New Features
 - **Aim awareness**: encounters use the aim direction from GSI (duel bonus when players look at each other, malus when nobody looks at the other – probably a wall); the damage dealer is the enemy aiming at the victim, not just the nearest one.
@@ -31,7 +31,7 @@ Thanks to [joaomoreir4](https://github.com/joaomoreir4) – these changes come f
 
 ---
 
-## Version 0.3.1 (Current)
+## Version 0.3.1
 
 ### New Features
 - **Debug Mode Launcher**: Added a dedicated "Debug Mode" shortcut in the Start Menu.

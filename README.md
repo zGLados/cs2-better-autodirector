@@ -11,7 +11,7 @@
 ╚══════════════════════════════════════════════════════════════╝
 ```
 
-[![Go Version](https://img.shields.io/badge/Go-1.22+-00ADD8?style=flat&logo=go)](https://go.dev)
+[![Go Version](https://img.shields.io/badge/Go-1.24+-00ADD8?style=flat&logo=go)](https://go.dev)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-blue?style=flat&logo=windows)](https://github.com)
 [![License](https://img.shields.io/badge/License-Free-green?style=flat)](LICENSE)
 
@@ -229,7 +229,7 @@ cd gui
 wails build -skipbindings
 ```
 
-Requires: [Go 1.22+](https://go.dev/dl/), [Node.js 20+](https://nodejs.org/), [Wails CLI](https://wails.io)
+Requires: [Go 1.24+](https://go.dev/dl/), [Node.js 20+](https://nodejs.org/), [Wails CLI](https://wails.io)
 
 See [docs/BUILD.md](docs/BUILD.md) for detailed build instructions and dependencies.
 
@@ -618,7 +618,7 @@ Make sure these keys are not bound differently in CS!
 
 ## 🔧 Technical Details
 
-- **Language**: Go 1.22+
+- **Language**: Go 1.24+
 - **Dependencies**:
   - `github.com/go-vgo/robotgo` - Keyboard simulation
   - Standard library for HTTP/JSON
