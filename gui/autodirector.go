@@ -91,6 +91,13 @@ func (ad *AutoDirector) Run() {
 				ad.app.stats.SniperKills = ad.playerAnalyzer.TotalSniperKills
 				ad.app.stats.UpsetVictories = ad.playerAnalyzer.TotalUpsetVictories
 				ad.app.stats.DamageDetections = ad.playerAnalyzer.TotalDamageDetections
+				ad.app.stats.KillFollows = ad.playerAnalyzer.TotalKillFollows
+				ad.app.predictionActive = ad.playerAnalyzer.PredictionActive()
+				if ad.app.predictionActive {
+					ad.app.killChances = ad.playerAnalyzer.Probabilities()
+				} else {
+					ad.app.killChances = nil
+				}
 				ad.app.lastGameState = gameState // Store game state for GetStatus
 				ad.app.mu.Unlock()
 			}

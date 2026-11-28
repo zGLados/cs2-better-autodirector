@@ -245,6 +245,18 @@ wails build -skipbindings
 
 ---
 
+## Documentation Screenshots
+
+The screenshots in `docs/images/` are taken from the real frontend with a fake backend (sample data, made-up player names). After changing the UI, regenerate them (needs Docker only):
+
+```bash
+./scripts/screenshots/run.sh
+```
+
+It builds `gui/frontend`, serves it with `scripts/screenshots/mock-wails.js` instead of the Go backend and captures it with Playwright (`scripts/screenshots/capture.mjs`, window size 1400×900 like the app).
+
+---
+
 ## GitHub Actions
 
 Automatische Builds bei Version Tags.

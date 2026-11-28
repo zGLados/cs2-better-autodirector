@@ -121,5 +121,18 @@ func (pa *PlayerAnalyzer) predictiveChoice(players []PlayerInfo) string {
 	return ""
 }
 
-// Probabilities returns the last predicted kill probability per player (for UI/debug)
-func (pa *PlayerAnalyzer) Probabilities() map[string]float64 { return pa.probs }
+// Probabilities returns a copy of the last predicted kill probability per
+// player (for UI/debug). Empty when the prediction mode is not active.
+func (pa *PlayerAnalyzer) Probabilities() map[string]float64 {
+	out := make(map[string]float64, len(pa.probs))
+	for id, p := range pa.probs {
+		out[id] = p
+	}
+	return out
+}
+
+// PredictionActive reports whether the kill-prediction camera is switched on,
+// by the app flag -predict (Predict.Enabled) or by the "kill_prediction" setting.
+func (pa *PlayerAnalyzer) PredictionActive() bool {
+	return pa.Predict.Enabled || (pa.Settings != nil && pa.Settings.KillPrediction)
+}

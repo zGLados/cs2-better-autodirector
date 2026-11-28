@@ -180,3 +180,18 @@ func TestPredictPicksEntryNotBackAWP(t *testing.T) {
 		t.Fatalf("expected the duel (entry or ct), got %q", got)
 	}
 }
+
+// The kill-prediction camera can be switched on by the app flag (Predict.Enabled)
+// or by the "kill_prediction" setting from the GUI.
+func TestPredictionActiveBySetting(t *testing.T) {
+	pa := NewPlayerAnalyzer()
+	pa.Settings = NewDefaultSettings()
+	pa.Predict.Enabled = false
+	if pa.PredictionActive() {
+		t.Fatal("prediction must be off by default")
+	}
+	pa.Settings.KillPrediction = true
+	if !pa.PredictionActive() {
+		t.Fatal("kill_prediction setting must switch prediction on")
+	}
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"cs2-autodirector-gui/director"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -25,6 +26,8 @@ type App struct {
 	lastEncounters           []EncounterInfo
 	lastPlayers              []PlayerInfo
 	lastGameState            map[string]interface{}
+	predictionActive         bool               // Kill-prediction camera mode is on
+	killChances              map[string]float64 // SteamID -> P(kill in next 3 s), prediction mode only
 }
 
 // Statistics holds runtime statistics
@@ -37,6 +40,7 @@ type Statistics struct {
 	SniperKills      int
 	UpsetVictories   int
 	DamageDetections int
+	KillFollows      int
 }
 
 // StatusInfo represents current system status
@@ -54,6 +58,8 @@ type StatusInfo struct {
 	RoundNumber       int
 	ScoreCT           int
 	ScoreT            int
+	CameraMode        string             // "encounter" or "prediction"
+	KillChances       map[string]float64 // SteamID -> P(kill in next 3 s), prediction mode only
 }
 
 // EncounterInfo represents an encounter for the frontend
@@ -150,6 +156,8 @@ func (a *App) StopAutoDirector() error {
 
 	a.isRunning = false
 	a.autoDirector = nil
+	a.predictionActive = false
+	a.killChances = nil
 
 	LogInfo("AutoDirector stopped")
 	runtime.EventsEmit(a.ctx, "status_changed", "stopped")
@@ -184,6 +192,17 @@ func (a *App) GetStatus() StatusInfo {
 	}
 
 	status.AlivePlayers = len(a.lastPlayers)
+
+	status.CameraMode = "encounter"
+	if a.autoDirector == nil {
+		// Not running: show the mode the next start will use
+		if director.PredictionEnabled || LoadSettings().KillPrediction {
+			status.CameraMode = "prediction"
+		}
+	} else if a.predictionActive {
+		status.CameraMode = "prediction"
+		status.KillChances = a.killChances
+	}
 
 	// Extract round information from last game state
 	if a.lastGameState != nil {

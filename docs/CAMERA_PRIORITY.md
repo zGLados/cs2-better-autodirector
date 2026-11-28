@@ -586,13 +586,14 @@ Action:
 
 ---
 
-## 🔮 Experimental: Kill Prediction (`-predict`)
+## 🔮 Experimental: Kill Prediction
 
-Started with `-predict`, the director uses a logistic-regression model during live rounds instead of the encounter priorities:
+Switched on in **⚙️ Settings → 🎥 Camera Mode → Kill prediction** (setting `kill_prediction`, applies right after saving) or for one run with the flag `-predict`, the director uses a logistic-regression model during live rounds instead of the encounter priorities:
 
 - For every living player it computes 23 features from live GSI data (distance to the nearest enemy, enemies within 800/1500 units, own and enemy aim, closing speed, HP, weapon class, equipment, kills, recent kill, players alive, height difference, position in the team, …) – see `gui/director/features.go`.
 - The model (`gui/director/model.go`) turns them into P(kill in the next 3 s), smoothed over updates.
 - The camera switches to the most likely player when it has been on the current one for **3 s** and the new player is at least **0.05** more likely (or after the 15 s sticky limit).
+- The dashboard shows each player's kill chance in the scoreboard.
 - The event switches above (kill, damage, sniper kill, upset victory) are **off** in this mode; a dead spectated player still forces a switch. Freezetime, warmup and timeout use the normal logic.
 
 The model is trained and measured offline with [tools/replay](../tools/replay/README.md). It is off by default until it has been measured on more demos.

@@ -10,6 +10,9 @@ let isRunning = false;
 let logs = [];
 const MAX_LOGS = 100;
 let currentPage = 'dashboard'; // Track current page
+let lastPlayersData = [];       // Last players received (to re-render the scoreboard)
+let currentPlayerID = '';       // SteamID currently on camera
+let killChances = null;         // SteamID -> P(kill in next 3 s), prediction mode only
 
 // Initialize dashboard
 document.addEventListener('DOMContentLoaded', () => {
@@ -24,6 +27,9 @@ function showPage(page) {
         initDashboard();
         setupEventListeners();
         startDataPolling();
+        updateControlButtons(); // Keep Start/Stop right after coming back from settings
+        if (logs.length > 0) updateLogsDisplay();
+        updateStatus(); // Show camera mode and state right away
     } else if (page === 'settings') {
         initSettings();
         setupSettingsListeners();
@@ -56,6 +62,10 @@ function initDashboard() {
                             <div class="status-item">
                                 <span class="status-label">State:</span>
                                 <span id="runningStatus" class="status-value">Stopped</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="status-label">Camera Mode:</span>
+                                <span id="cameraMode" class="status-value">-</span>
                             </div>
                             <div class="status-item">
                                 <span class="status-label">Current Player:</span>
@@ -103,6 +113,10 @@ function initDashboard() {
                             <div class="stat-item">
                                 <div class="stat-label">Damage Detections</div>
                                 <div id="damageDetections" class="stat-value">0</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Killers Followed</div>
+                                <div id="killFollows" class="stat-value">0</div>
                             </div>
                         </div>
                     </div>
@@ -196,18 +210,20 @@ function setupWailsEvents() {
 
     // Listen for player updates
     EventsOn('players_updated', (players) => {
+        if (currentPage !== 'dashboard') return;
         updatePlayersTable(players);
     });
 
     // Listen for encounter updates
     EventsOn('encounters_updated', (encounters) => {
+        if (currentPage !== 'dashboard') return;
         updateEncountersList(encounters);
     });
 
     // Listen for switches
     EventsOn('switch_occurred', (status) => {
         addLog(`➡️ Switched to: ${status.CurrentPlayerName || status.CurrentPlayer}`);
-        updateStatusWidget(status);
+        if (currentPage === 'dashboard') updateStatusWidget(status);
     });
 
     // Listen for errors
@@ -281,17 +297,39 @@ function updateStatusWidget(status) {
     document.getElementById('roundNumber').textContent = status.RoundNumber || '-';
     document.getElementById('score').textContent = `${status.ScoreCT || 0} : ${status.ScoreT || 0}`;
     document.getElementById('roundPhase').textContent = status.RoundPhase || '-';
+
+    // Camera mode
+    const modeEl = document.getElementById('cameraMode');
+    if (status.CameraMode === 'prediction') {
+        modeEl.textContent = '🔮 Kill prediction';
+        modeEl.className = 'status-value mode-prediction';
+        modeEl.title = 'Experimental: the camera follows the player most likely to get the next kill';
+    } else {
+        modeEl.textContent = '⚔️ Encounters';
+        modeEl.className = 'status-value';
+        modeEl.title = 'Default: the camera follows the most exciting encounter';
+    }
+
+    // Highlight the spectated player and show kill chances in the scoreboard
+    currentPlayerID = status.CurrentPlayer || '';
+    killChances = status.CameraMode === 'prediction' ? (status.KillChances || {}) : null;
+    if (lastPlayersData.length > 0) {
+        updatePlayersTable(lastPlayersData);
+    }
 }
 
 function updateStatisticsWidget(stats) {
     document.getElementById('sniperKills').textContent = stats.SniperKills || 0;
     document.getElementById('upsetVictories').textContent = stats.UpsetVictories || 0;
     document.getElementById('damageDetections').textContent = stats.DamageDetections || 0;
+    document.getElementById('killFollows').textContent = stats.KillFollows || 0;
     document.getElementById('switchesPerMin').textContent = (stats.SwitchesPerMin || 0).toFixed(1);
 }
 
 function updatePlayersTable(players) {
     const scoreboard = document.getElementById('scoreboard');
+    if (!scoreboard) return;
+    lastPlayersData = players || [];
     
     if (!players || players.length === 0) {
         scoreboard.innerHTML = '<div class="no-data">No players found</div>';
@@ -320,11 +358,17 @@ function updatePlayersTable(players) {
         const weapon = formatWeapon(p.ActiveWeapon);
         const healthPercent = p.Health;
         const healthClass = healthPercent > 75 ? 'hp-high' : healthPercent > 40 ? 'hp-mid' : 'hp-low';
+        const isCurrent = currentPlayerID && p.SteamID === currentPlayerID;
+        const chance = killChances ? killChances[p.SteamID] : undefined;
+        const chanceHtml = killChances
+            ? `<span class="stat-chance" title="Chance of a kill in the next 3 seconds">${chance !== undefined ? Math.round(chance * 100) + '%' : '-'}</span>`
+            : '';
         
         return `
-            <div class="player-row">
-                <div class="player-name">${escapeHtml(p.Name)}</div>
+            <div class="player-row ${isCurrent ? 'current-player' : ''}">
+                <div class="player-name" title="${isCurrent ? 'On camera' : ''}">${isCurrent ? '🎥 ' : ''}${escapeHtml(p.Name)}</div>
                 <div class="player-stats">
+                    ${chanceHtml}
                     <span class="stat-hp ${healthClass}">${p.Health} HP</span>
                     <span class="stat-armor">${p.Armor > 0 ? p.Armor + ' ARM' : ''}</span>
                     <span class="stat-kd">${p.Kills}/${p.Deaths}</span>
@@ -460,6 +504,21 @@ function initSettings() {
             <div class="settings-content">
                 <div class="settings-container">
                     <form id="settingsForm" class="settings-form">
+                        <!-- Camera Mode -->
+                        <div class="settings-section">
+                            <h2>🎥 Camera Mode</h2>
+                            <div class="settings-grid">
+                                <div class="setting-item">
+                                    <label for="cameraModeSelect">Live rounds</label>
+                                    <select id="cameraModeSelect">
+                                        <option value="encounter">⚔️ Encounters (recommended)</option>
+                                        <option value="prediction">🔮 Kill prediction (experimental)</option>
+                                    </select>
+                                    <span class="setting-help">Encounters: follows the most exciting fight, kills and damage. Kill prediction: a model trained on real demos picks the player most likely to get the next kill. Freezetime, warmup and timeouts always use the encounter logic. Applies right after saving.</span>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Camera Priority Bonuses -->
                         <div class="settings-section">
                             <h2>🎯 Camera Priority Bonuses</h2>
@@ -596,6 +655,7 @@ async function loadSettings() {
         document.getElementById('maxDamageDistSniper').value = settings.max_damage_dist_sniper;
         document.getElementById('minHealthLoss').value = settings.min_health_loss;
         document.getElementById('verticalDiffThreshold').value = settings.vertical_diff_threshold;
+        document.getElementById('cameraModeSelect').value = settings.kill_prediction ? 'prediction' : 'encounter';
     } catch (err) {
         console.error('Failed to load settings:', err);
         alert('Failed to load settings: ' + err);
@@ -625,6 +685,7 @@ function setupSettingsListeners() {
             max_damage_dist_sniper: parseFloat(document.getElementById('maxDamageDistSniper').value),
             min_health_loss: parseInt(document.getElementById('minHealthLoss').value),
             vertical_diff_threshold: parseFloat(document.getElementById('verticalDiffThreshold').value),
+            kill_prediction: document.getElementById('cameraModeSelect').value === 'prediction',
         };
 
         try {
@@ -678,10 +739,13 @@ function setupSettingsListeners() {
     });
 }
 
+let pollingTimer = null;
+
 function startDataPolling() {
-    // Poll data every 500ms
-    setInterval(() => {
-        if (isRunning) {
+    // Poll data every 500ms (only one timer, even after visiting the settings page)
+    if (pollingTimer) return;
+    pollingTimer = setInterval(() => {
+        if (isRunning && currentPage === 'dashboard') {
             updateStatus();
             updatePlayers();
             updateEncounters();

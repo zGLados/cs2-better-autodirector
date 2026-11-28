@@ -213,6 +213,7 @@ type PlayerAnalyzer struct {
 	TotalSniperKills      int
 	TotalUpsetVictories   int
 	TotalDamageDetections int
+	TotalKillFollows      int
 
 	// Settings
 	Settings *Settings
@@ -808,7 +809,7 @@ func (pa *PlayerAnalyzer) GetBestPlayerToSpectate(gameState map[string]interface
 	// PREDICTIVE MODE: during live rounds a trained model picks the player most
 	// likely to get the next kill. The old reactive switches are turned off
 	// unless Predict.EventSwitches is set.
-	predictive := roundPhase == "live" && pa.Model != nil && pa.Predict.Enabled && hasPositionData
+	predictive := roundPhase == "live" && pa.Model != nil && pa.PredictionActive() && hasPositionData
 	if predictive && !pa.Predict.EventSwitches {
 		upsetVictoryOccurred = false
 		sniperKillDetected = false
@@ -1007,6 +1008,7 @@ func (pa *PlayerAnalyzer) GetBestPlayerToSpectate(gameState map[string]interface
 	// PRIORITY: If someone just got a kill and still has enemies around, follow them
 	if killSwitch {
 		LogInfo("💀 Switching to killer immediately!")
+		pa.TotalKillFollows++
 		pa.lastSwitchTime = Now()
 		pa.previousSpectatedID = pa.currentSpectatedID
 		pa.currentSpectatedID = killerID

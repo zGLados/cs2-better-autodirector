@@ -53,9 +53,10 @@ func (a *App) GetSettings() *Settings {
 	a.mu.RLock()
 	defer a.mu.RUnlock()
 
-	// If settings not loaded yet, return defaults
+	// Not running yet: return the saved settings (or defaults), so the
+	// settings page doesn't show - and then save - defaults over the user's values
 	if a.autoDirector == nil || a.autoDirector.playerAnalyzer == nil {
-		return NewDefaultSettings()
+		return LoadSettings()
 	}
 
 	return a.autoDirector.playerAnalyzer.Settings

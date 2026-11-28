@@ -46,18 +46,37 @@
 ```cmd
 cs2-better-autodirector.exe
 ```
-→ Dashboard öffnet sich
+→ The dashboard opens:
 
-**Im Dashboard:**
-1. Click **"Start Auto Director"** Button
-2. Das wars! Die Kamera wechselt automatisch zu spannenden Szenen
+![Dashboard before starting](docs/images/dashboard-stopped.png)
 
-**Oder CLI-Modus (ohne GUI):**
+**In the dashboard:**
+1. Click **▶ Start**
+2. Switch back to CS2 (Alt+Tab) and keep it in the foreground – the camera now switches automatically to the exciting scenes
+
+While it runs, the dashboard shows the state, the player on camera (🎥 in the scoreboard), statistics, the top encounters and a live log:
+
+![Dashboard while the auto director is running](docs/images/dashboard.png)
+
+Click **⏹ STOP** to take over the camera yourself, **▶ Start** to hand it back.
+
+**Or CLI mode (no GUI):**
 ```cmd
 cs2-better-autodirector.exe -nogui
 ```
 
-**Wichtig:** Der Toggle für Spectator-Tasten (F9 Standard) ist bereits in den Bindings konfiguriert.
+**Note:** The toggle for the spectator keys (F9 by default) is already configured in the bindings.
+
+### 4. Optional: Camera Mode and Settings
+
+Click **⚙️ Settings** to change the camera mode and the priority values. Settings apply right after **💾 Save Settings** and can be exported and imported as JSON.
+
+![Settings page with the camera mode on top](docs/images/settings.png)
+
+- **⚔️ Encounters (recommended)** – the default: follows the most exciting fight, kills and damage.
+- **🔮 Kill prediction (experimental)** – a model trained on real demos picks the player most likely to get the next kill. The scoreboard then shows each player's chance of a kill in the next 3 seconds:
+
+![Dashboard in kill-prediction mode with kill chances](docs/images/dashboard-prediction.png)
 
 ---
 
@@ -127,9 +146,10 @@ See [docs/BUILD.md](docs/BUILD.md) for detailed project structure and build inst
   - Detects underdog wins (+100 bonus)
   - Immediate switch to winner
 
-🔮 **Experimental: Kill-Prediction Camera** (`-predict`)
+🔮 **Experimental: Kill-Prediction Camera** (Settings → Camera Mode, or `-predict`)
 - A small model trained on real demos estimates for every player the chance of a kill in the next 3 seconds; the camera goes to the most likely player
 - Off by default – the encounter logic above stays the default until the model is measured on more demos
+- Switch it on in **⚙️ Settings → 🎥 Camera Mode**; the flag `-predict` forces it on for one run
 - Measure and retrain it with [tools/replay](tools/replay/README.md)
 
 🎨 **Modern GUI Dashboard**
@@ -137,7 +157,9 @@ See [docs/BUILD.md](docs/BUILD.md) for detailed project structure and build inst
 - Real-time player table (HP, armor, K/D, weapons, money)
 - Top encounters rankings with priorities
 - Live event log stream
-- Statistics dashboard (sniper kills, upset victories, damage detections)
+- Statistics dashboard (sniper kills, upset victories, damage detections, killers followed)
+- Camera mode switch (encounters / experimental kill prediction) in the settings
+- Player on camera highlighted in the scoreboard; kill chances in prediction mode
 - Dark gaming-style theme
 - Built with Wails (native cross-platform application)
 

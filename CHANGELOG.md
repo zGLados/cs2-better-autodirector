@@ -9,6 +9,9 @@
 - **Experimental kill-prediction camera** (`-predict`): a model trained on real demos picks the player most likely to get the next kill. Off by default.
 - **Demo replay tool** (`tools/replay`): runs the camera logic offline on `.dem` files, measures how often the camera was on the killer, and trains the prediction model.
 - Scenario tests for the camera logic (`go test ./director/` in `gui/`).
+- **Dashboard**: camera mode shown in the status, "Killers Followed" statistic, the player on camera is highlighted (🎥) in the scoreboard, kill chances per player in prediction mode.
+- **Settings**: new "Camera Mode" section to switch the kill-prediction camera on from the GUI (setting `kill_prediction`, applies right after saving).
+- **Screenshots** in the README quick start; `scripts/screenshots/run.sh` regenerates them with Docker.
 
 ### Changes
 - Camera logic moved to the package `gui/director` so it can run outside the app.
@@ -19,6 +22,10 @@
 - **Faster camera switches**: a switch used to press the number key 3 times with long holds (~1.15 s, blocking the main loop), so the camera often arrived after the kill. Now the key is pressed once and the switch is confirmed via GSI; it is only repeated if CS2 did not switch (max 3 attempts).
 - **Own switches were undone**: right after a switch GSI still reports the previous player for a moment, and the director "synced" back to it. This stale value is now ignored for 2 s after a switch.
 - **Installer build**: removed the reference to the deleted `config/secrets.example.json`.
+- **Settings page showed defaults while stopped**: opening the settings before starting showed (and on save wrote) the default values instead of the saved ones.
+- **Dashboard layout at the default window size**: the two-column layout only started above 1400 px, so the default 1400×900 window showed one column; the right column was also cut off at the edge.
+- **Dashboard polling**: going to the settings and back started an extra polling timer each time; Start/Stop buttons and the log are now restored when coming back.
+- **Stale frontend bindings**: `wailsjs/go/main/App.js` still listed the removed FACEIT functions (the release build uses `-skipbindings`).
 
 Thanks to [joaomoreir4](https://github.com/joaomoreir4) – these changes come from the fork [better-cs2-better-autodirector](https://github.com/joaomoreir4/better-cs2-better-autodirector).
 

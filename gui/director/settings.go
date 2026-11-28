@@ -23,6 +23,9 @@ type Settings struct {
 	// Advanced Settings
 	MinHealthLoss         int     `json:"min_health_loss"`         // Minimum HP loss to trigger damage detection
 	VerticalDiffThreshold float64 `json:"vertical_diff_threshold"` // Max vertical distance for encounters
+
+	// Camera Mode
+	KillPrediction bool `json:"kill_prediction"` // Experimental: pick the camera with the kill-prediction model in live rounds
 }
 
 // NewDefaultSettings returns settings with default values
@@ -49,5 +52,8 @@ func NewDefaultSettings() *Settings {
 		// Advanced Settings
 		MinHealthLoss:         20,
 		VerticalDiffThreshold: 250.0,
+
+		// Camera Mode
+		KillPrediction: false,
 	}
 }
