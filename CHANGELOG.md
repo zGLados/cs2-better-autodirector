@@ -2,13 +2,25 @@
 
 ## Unreleased
 
+### New Features
+- **Aim awareness**: encounters use the aim direction from GSI (duel bonus when players look at each other, malus when nobody looks at the other – probably a wall); the damage dealer is the enemy aiming at the victim, not just the nearest one.
+- **Kill follow**: after any gun kill the camera follows the killer (+120 for 6 s, immediate switch if enemies are still nearby). Ignored outside live rounds and on demo seeks.
+- **No more ping-pong**: an encounter-based switch needs 4 s on the current player and a clear priority lead (40, or 80 when going back).
+- **Experimental kill-prediction camera** (`-predict`): a model trained on real demos picks the player most likely to get the next kill. Off by default.
+- **Demo replay tool** (`tools/replay`): runs the camera logic offline on `.dem` files, measures how often the camera was on the killer, and trains the prediction model.
+- Scenario tests for the camera logic (`go test ./director/` in `gui/`).
+
+### Changes
+- Camera logic moved to the package `gui/director` so it can run outside the app.
+- Damage-dealer switches bypass the 2 s rate limit (min 0.75 s between switches) and don't leave a player who is in action; C4 kills count like grenade kills.
+
 ### Fixes
 - **Weapon-based logic was never active**: the analyzer never read the active weapon from GSI, so AWP/sniper priority, sniper-kill detection, damage-dealer detection and long-range encounters silently did nothing. The observer slot is now read as well.
 - **Faster camera switches**: a switch used to press the number key 3 times with long holds (~1.15 s, blocking the main loop), so the camera often arrived after the kill. Now the key is pressed once and the switch is confirmed via GSI; it is only repeated if CS2 did not switch (max 3 attempts).
 - **Own switches were undone**: right after a switch GSI still reports the previous player for a moment, and the director "synced" back to it. This stale value is now ignored for 2 s after a switch.
 - **Installer build**: removed the reference to the deleted `config/secrets.example.json`.
 
-Thanks to [joaomoreir4](https://github.com/joaomoreir4) – these fixes come from the fork [better-cs2-better-autodirector](https://github.com/joaomoreir4/better-cs2-better-autodirector).
+Thanks to [joaomoreir4](https://github.com/joaomoreir4) – these changes come from the fork [better-cs2-better-autodirector](https://github.com/joaomoreir4/better-cs2-better-autodirector).
 
 ---
 

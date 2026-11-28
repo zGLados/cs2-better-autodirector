@@ -68,3 +68,7 @@ Output/
 # Downloads
 *.zip
 *.tar.gz
+
+# Replay tool outputs
+tools/replay/*.csv
+tools/replay/models/

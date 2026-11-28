@@ -169,7 +169,7 @@ func (a *App) GetStatus() StatusInfo {
 	}
 
 	if a.autoDirector != nil && a.autoDirector.playerAnalyzer != nil {
-		status.CurrentPlayer = a.autoDirector.playerAnalyzer.currentSpectatedID
+		status.CurrentPlayer = a.autoDirector.playerAnalyzer.CurrentSpectatedID()
 		// Get current player name from last players data
 		for _, p := range a.lastPlayers {
 			if p.SteamID == status.CurrentPlayer {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cs2-autodirector-gui/director"
 	"embed"
 	"flag"
 	"fmt"
@@ -41,6 +42,7 @@ func main() {
 	nogui := flag.Bool("nogui", false, "Run in CLI mode without GUI")
 	verbose := flag.Bool("v", false, "Enable verbose logging")
 	veryVerbose := flag.Bool("vv", false, "Enable very verbose (trace) logging")
+	flag.BoolVar(&director.PredictionEnabled, "predict", false, "Experimental: pick the camera with the kill-prediction model during live rounds")
 	flag.Parse()
 
 	logLevel := 0
@@ -282,9 +284,9 @@ func (ao *CLIAutoDirector) mainLoop() {
 				// Sync with actual spectated player from GSI
 				actualSpectatedID := ao.gsiServer.GetCurrentlySpectatedPlayer()
 				// Right after we switch, GSI still reports the previous player for a few
-				// hundred ms. Syncing to that stale value undid our own switch and reset
-				// the sticky timer, so we ignore it during a short grace period.
-				if actualSpectatedID != "" && actualSpectatedID != ao.analyzer.currentSpectatedID &&
+				// hundred ms. Syncing to that stale value undid our own switch and reset the
+				// sticky timer, so we ignore it during a short grace period.
+				if actualSpectatedID != "" && actualSpectatedID != ao.analyzer.CurrentSpectatedID() &&
 					!ao.analyzer.RecentlySwitched(syncGracePeriod) {
 					LogInfo("🔄 Synced spectated player: CS is on different player than expected")
 					ao.analyzer.SyncCurrentPlayer(actualSpectatedID)

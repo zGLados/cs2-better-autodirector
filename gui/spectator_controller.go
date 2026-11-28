@@ -172,10 +172,11 @@ func (sc *SpectatorController) SwitchToPlayer(steamID string) bool {
 		key = string(rune('0' + slot))
 	}
 
-	// Press once with a short hold and confirm via GSI that CS2 is actually on
-	// the target player; only if it isn't, press again (max 3 attempts).
-	// The old method always pressed 3 times with 150ms holds (~1.15s per switch,
-	// blocking the main loop), so the camera often arrived after the kill.
+	// The old method always pressed the key 3 times with 150ms holds and a
+	// final pause (~1.15s per switch, blocking the main loop), so the camera
+	// often arrived after the kill. Now we press once with a short hold and
+	// confirm via GSI that CS2 is actually on the target player; only if it
+	// isn't do we press again (max 3 attempts, same worst case as before).
 	const maxAttempts = 3
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		robotgo.KeyToggle(key, "down")

@@ -67,10 +67,12 @@ cs2-better-autodirector.exe -nogui
 cs2-better-autodirector/
 ├── gui/                            # Wails application (Go + Frontend)
 │   ├── main.go                     # Entry point (GUI + CLI mode)
+│   ├── director/                   # Camera decision logic (also used by tools/replay)
 │   ├── frontend/                   # Dashboard UI (HTML/CSS/JS)
 │   └── build/bin/                  # Compiled executable
 ├── config/                         # CS2 config files (GSI & bindings)
 ├── scripts/                        # Build & installer automation
+├── tools/replay/                   # Offline demo replay: measure the camera on real demos
 ├── docs/                           # Documentation (BUILD.md, CAMERA_PRIORITY.md)
 └── logs/                           # Runtime logs (auto-created)
 ```
@@ -92,6 +94,9 @@ See [docs/BUILD.md](docs/BUILD.md) for detailed project structure and build inst
 - Prioritizes close-range fights (< 300 units = +150 priority!)
 - **Camera stability:** Stays with current player if they're in action
 - **Dead player detection:** Immediately switches away when spectated player dies
+- **Aim awareness:** Uses the aim direction from GSI – players looking at each other are a likely duel, players looking away are probably behind a wall
+- **Kill follow:** After any gun kill the camera follows the killer if enemies are still nearby
+- **No ping-pong:** Stays at least 4 s on a player; a new encounter must clearly beat the current one (even more when going back)
 - **Phase-aware switching:**
   - 🔄 **Freezetime/Warmup**: 5 seconds max per player with team alternation for dynamic viewing
   - ⏸️ **Timeout**: 10 seconds max per player
@@ -121,6 +126,11 @@ See [docs/BUILD.md](docs/BUILD.md) for detailed project structure and build inst
 - **Upset Victory:**
   - Detects underdog wins (+100 bonus)
   - Immediate switch to winner
+
+🔮 **Experimental: Kill-Prediction Camera** (`-predict`)
+- A small model trained on real demos estimates for every player the chance of a kill in the next 3 seconds; the camera goes to the most likely player
+- Off by default – the encounter logic above stays the default until the model is measured on more demos
+- Measure and retrain it with [tools/replay](tools/replay/README.md)
 
 🎨 **Modern GUI Dashboard**
 - Live status display (current player, uptime, switches)
@@ -257,6 +267,7 @@ Opens a beautiful dashboard window with:
 ```cmd
 cs2-better-autodirector.exe -nogui       # CLI mode
 cs2-better-autodirector.exe -nogui -v    # CLI mode with verbose logging
+cs2-better-autodirector.exe -predict     # Experimental: kill-prediction camera in live rounds
 ```
 Runs in terminal without GUI - same functionality as before.
 

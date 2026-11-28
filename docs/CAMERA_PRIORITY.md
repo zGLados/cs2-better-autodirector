@@ -247,6 +247,12 @@ Extended limits:
 - Players move strategically
 - Extended viewing allows watching full engagements
 
+**Anti ping-pong (live rounds):** an encounter-based switch away from a living player needs
+- at least **4 s** on the current player, and
+- a priority at least **40** above the current player's best encounter (**80** when going back to the player we left in the last 8 s).
+
+Event switches (death, kill, damage, sniper kill, upset victory) are not affected.
+
 #### ⚡ **Clutch Mode** (<4 Players Alive)
 ```
 Maximum time: 25 seconds (extended)
@@ -383,7 +389,8 @@ Tracks health changes to detect damage dealers and switch to action:
 1. **Health Tracking:** Monitors HP of all players every tick
 2. **Damage Detection:** Triggers when player loses >20 HP
 3. **Attacker Identification:**
-   - Finds nearest enemy with shooting weapon
+   - Prefers the enemy whose crosshair is on the victim (aim direction from GSI, within ~25°)
+   - Otherwise the nearest enemy with a shooting weapon
    - Range limits:
      - Normal weapons: max 1500 units
      - Sniper rifles: max 3000 units
@@ -392,8 +399,9 @@ Tracks health changes to detect damage dealers and switch to action:
 #### Immediate Switching:
 ```
 When damage detected:
-  → Immediate switch to damage dealer
+  → Immediate switch to damage dealer (bypasses the rate limit, min 0.75 s between switches)
   → +40 bonus for 5 seconds
+  → No switch if the current player dealt damage or got a kill in the last 2 s
 ```
 
 **Filtering:**
@@ -421,7 +429,29 @@ If player NOT currently spectated wins an encounter:
 
 **Why:** Viewers want to see the winner's perspective, especially if we missed their winning moment.
 
-### 4. **Priority Override Scenarios**
+### 4. **💀 Kill Follow**
+
+Any gun kill (not grenades, fire or C4) is detected from the kill counter, so the killer is known exactly:
+```
+Killer gets +120 for 6 seconds (encounter priority and player selection)
+If the killer still has an enemy within the encounter distance:
+  → Immediate switch to the killer (min 0.75 s between switches)
+```
+Ignored outside live rounds and when more than two kill counters jump at once (demo seek, reconnect).
+
+**Why:** A player who just got a kill often keeps fighting (entry frags, multi-kills).
+
+### 5. **👀 Aim Direction**
+
+CS2 sends each player's aim direction (`forward`). Distance alone cannot see walls, so encounters also look at where players aim:
+```
+Both aim at each other (within ~20°):  +70
+One aims at the other:                  +40
+Neither looks at the other (>60°):      −30
+Player selection: +25 for the player aiming at the other
+```
+
+### 6. **Priority Override Scenarios**
 
 These situations **bypass normal rate limiting** for immediate switches:
 
@@ -440,6 +470,10 @@ These situations **bypass normal rate limiting** for immediate switches:
 4. **Damage Dealt** 💥
    - Player lands 20+ damage
    - Switch immediately to shooter
+
+5. **Kill** 💀
+   - Player gets a gun kill and enemies are still nearby
+   - Switch immediately to the killer
 
 ---
 
@@ -552,6 +586,19 @@ Action:
 
 ---
 
+## 🔮 Experimental: Kill Prediction (`-predict`)
+
+Started with `-predict`, the director uses a logistic-regression model during live rounds instead of the encounter priorities:
+
+- For every living player it computes 23 features from live GSI data (distance to the nearest enemy, enemies within 800/1500 units, own and enemy aim, closing speed, HP, weapon class, equipment, kills, recent kill, players alive, height difference, position in the team, …) – see `gui/director/features.go`.
+- The model (`gui/director/model.go`) turns them into P(kill in the next 3 s), smoothed over updates.
+- The camera switches to the most likely player when it has been on the current one for **3 s** and the new player is at least **0.05** more likely (or after the 15 s sticky limit).
+- The event switches above (kill, damage, sniper kill, upset victory) are **off** in this mode; a dead spectated player still forces a switch. Freezetime, warmup and timeout use the normal logic.
+
+The model is trained and measured offline with [tools/replay](../tools/replay/README.md). It is off by default until it has been measured on more demos.
+
+---
+
 ## 🎛️ Configuration Parameters
 
 Current values in the code:
@@ -618,7 +665,7 @@ Potential enhancements to the priority system:
 
 - [ ] Detect bomb plant/defuse situations (+200 priority)
 - [ ] Detect flashbang/smoke usage (temporary +50 priority)
-- [ ] Machine learning to predict kill probability from player movements
+- [ ] Kill-prediction model: measure on more demos, then decide whether it becomes the default (`-predict`, see above)
 - [ ] Custom priority profiles (aggressive vs conservative switching)
 - [ ] Grenade trajectory tracking for better grenade damage detection
 
@@ -626,7 +673,8 @@ Potential enhancements to the priority system:
 - [x] Track recent damage dealt (wounded players more likely to die) → **Damage Detection System**
 - [x] Sniper duel prioritization → **Sniper System**
 - [x] Upset victory detection → **Upset Victory System**
-- [x] Kill tracking and immediate switching → **Sniper Kill Tracking**
+- [x] Kill tracking and immediate switching → **Sniper Kill Tracking**, **Kill Follow**
+- [x] Aim direction (walls, who is shooting) → **Aim Direction**
 
 ---
 

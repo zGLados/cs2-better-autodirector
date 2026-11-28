@@ -64,7 +64,8 @@ Welcome to the documentation hub for CS2 Better Auto Director - an intelligent a
 - `gui/main.go` - Entry point (GUI + CLI mode)
 - `gui/app.go` - Main application logic
 - `gui/autodirector.go` - Camera switching algorithm
-- `gui/player_analyzer.go` - Priority calculation
+- `gui/director/` - Camera decision logic: priorities, events, kill-prediction model (no app dependencies, also used by `tools/replay`)
+- `gui/director_bridge.go` - Connects the director package to the app (logging, settings)
 - `gui/spectator_controller.go` - CS2 keyboard control
 
 ---
@@ -137,6 +138,7 @@ cs2-better-autodirector/
 │   ├── frontend/        # Web UI
 │   └── *.go            # Go backend
 ├── scripts/             # Build scripts
+├── tools/replay/        # Offline demo replay (measure camera, train model)
 └── README.md           # Main entry point
 ```
 
