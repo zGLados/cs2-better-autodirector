@@ -1,5 +1,17 @@
 # CS2 Better Auto Director - Changelog
 
+## Unreleased
+
+### Fixes
+- **Weapon-based logic was never active**: the analyzer never read the active weapon from GSI, so AWP/sniper priority, sniper-kill detection, damage-dealer detection and long-range encounters silently did nothing. The observer slot is now read as well.
+- **Faster camera switches**: a switch used to press the number key 3 times with long holds (~1.15 s, blocking the main loop), so the camera often arrived after the kill. Now the key is pressed once and the switch is confirmed via GSI; it is only repeated if CS2 did not switch (max 3 attempts).
+- **Own switches were undone**: right after a switch GSI still reports the previous player for a moment, and the director "synced" back to it. This stale value is now ignored for 2 s after a switch.
+- **Installer build**: removed the reference to the deleted `config/secrets.example.json`.
+
+Thanks to [joaomoreir4](https://github.com/joaomoreir4) – these fixes come from the fork [better-cs2-better-autodirector](https://github.com/joaomoreir4/better-cs2-better-autodirector).
+
+---
+
 ## Version 0.3.1 (Current)
 
 ### New Features

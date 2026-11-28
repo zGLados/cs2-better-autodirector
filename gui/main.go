@@ -142,7 +142,7 @@ func runCLI(level int) {
 	defer CloseLogging()
 
 	// Banner
-	fmt.Println(`
+	fmt.Print(`
 ╔══════════════════════════════════════════════════════════════╗
 ║        CS2 Better Auto Director                              ║
 ║                                                              ║
@@ -192,10 +192,13 @@ type CLIAutoDirector struct {
 
 // NewCLIAutoDirector creates a new CLI AutoDirector instance
 func NewCLIAutoDirector() *CLIAutoDirector {
+	gsi := NewGSIServer("3000") // Port 3000 (same as GUI)
+	controller := NewSpectatorController()
+	controller.GetSpectated = gsi.SpectatedSteamID
 	return &CLIAutoDirector{
-		gsiServer:  NewGSIServer("3000"), // Port 3000 (same as GUI)
+		gsiServer:  gsi,
 		analyzer:   NewPlayerAnalyzer(),
-		controller: NewSpectatorController(),
+		controller: controller,
 		running:    false,
 	}
 }
@@ -278,7 +281,11 @@ func (ao *CLIAutoDirector) mainLoop() {
 
 				// Sync with actual spectated player from GSI
 				actualSpectatedID := ao.gsiServer.GetCurrentlySpectatedPlayer()
-				if actualSpectatedID != "" && actualSpectatedID != ao.analyzer.currentSpectatedID {
+				// Right after we switch, GSI still reports the previous player for a few
+				// hundred ms. Syncing to that stale value undid our own switch and reset
+				// the sticky timer, so we ignore it during a short grace period.
+				if actualSpectatedID != "" && actualSpectatedID != ao.analyzer.currentSpectatedID &&
+					!ao.analyzer.RecentlySwitched(syncGracePeriod) {
 					LogInfo("🔄 Synced spectated player: CS is on different player than expected")
 					ao.analyzer.SyncCurrentPlayer(actualSpectatedID)
 				}

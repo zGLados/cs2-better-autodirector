@@ -31,7 +31,6 @@ Source: "..\gui\build\bin\cs2-better-autodirector.exe"; DestDir: "{app}"; Flags:
 ; Config files
 Source: "..\config\gamestate_integration_autodirector.cfg"; DestDir: "{app}\config"; Flags: ignoreversion
 Source: "..\config\spectator_bindings.cfg"; DestDir: "{app}\config"; Flags: ignoreversion
-Source: "..\config\secrets.example.json"; DestDir: "{app}\config"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\CS2 Better Auto Director"; Filename: "{app}\cs2-better-autodirector.exe"; WorkingDir: "{app}"

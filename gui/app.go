@@ -102,6 +102,8 @@ func (a *App) StartAutoDirector() error {
 		app:                 a, // Set reference to App for callbacks
 	}
 
+	a.autoDirector.spectatorController.GetSpectated = a.autoDirector.gsiServer.SpectatedSteamID
+
 	// Start GSI server in background
 	go func() {
 		if err := a.autoDirector.gsiServer.Start(); err != nil {

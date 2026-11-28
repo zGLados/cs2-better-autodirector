@@ -272,6 +272,12 @@ func GetPlayerInfo(gameState map[string]interface{}) []PlayerInfo {
 			Deaths:         getIntValue(matchStats, "deaths"),
 			EquipmentValue: getIntValue(state, "equip_value"),
 			HasDefuser:     getBoolValue(state, "defusekit"),
+			// ActiveWeapon was never filled here, which silently disabled
+			// damage-dealer detection, sniper-kill detection and long-range logic.
+			ActiveWeapon: getActiveWeapon(playerMap),
+		}
+		if slot, ok := playerMap["observer_slot"].(float64); ok {
+			player.Slot = int(slot) + 1 // GSI uses 0-based index
 		}
 
 		players = append(players, player)
@@ -1272,6 +1278,36 @@ func (pa *PlayerAnalyzer) SyncCurrentPlayer(steamID string) {
 	pa.currentSpectatedID = steamID
 	pa.currentPlayerSwitchTime = time.Now() // Reset sticky timer to prevent immediate switch
 	LogVerbose("[ANALYZER] Synced to actual spectated player: %s", steamID)
+}
+
+// syncGracePeriod is how long after a switch we ignore the "currently spectated
+// player" reported by GSI, because it still shows the previous player briefly.
+const syncGracePeriod = 2 * time.Second
+
+// RecentlySwitched reports whether the analyzer issued a camera switch within d.
+// Used to ignore stale GSI "spectated player" data right after a switch.
+func (pa *PlayerAnalyzer) RecentlySwitched(d time.Duration) bool {
+	return time.Since(pa.lastSwitchTime) < d
+}
+
+// getActiveWeapon returns the name of the weapon a player is holding
+// (e.g. "weapon_awp"), or "" if GSI sends no weapon data.
+func getActiveWeapon(playerMap map[string]interface{}) string {
+	weapons, ok := playerMap["weapons"].(map[string]interface{})
+	if !ok {
+		return ""
+	}
+	for _, weaponData := range weapons {
+		weaponMap, ok := weaponData.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if state, _ := weaponMap["state"].(string); state == "active" {
+			name, _ := weaponMap["name"].(string)
+			return name
+		}
+	}
+	return ""
 }
 
 // Helper functions for safe type assertions
