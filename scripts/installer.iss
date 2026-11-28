@@ -43,7 +43,7 @@ Name: "{group}\Uninstall CS2 Better Auto Director"; Filename: "{uninstallexe}"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop icon"; GroupDescription: "Additional icons:"
-Name: "copygsiconfig"; Description: "Copy Game State Integration config to CS2 cfg folder"; GroupDescription: "CS2 Integration:"
+Name: "copygsiconfig"; Description: "Copy the CS2 configs (Game State Integration + spectator bindings) to the CS2 cfg folder"; GroupDescription: "CS2 Integration:"
 
 [Run]
 Filename: "https://github.com/zGLados/cs2-better-autodirector"; Description: "Open GitHub Repository"; Flags: postinstall shellexec skipifsilent unchecked
@@ -93,7 +93,7 @@ begin
   // Create the CS2 config path input page
   CS2ConfigPage := CreateInputDirPage(wpSelectTasks,
     'CS2 Config Folder Location', 
-    'Where should the Game State Integration config be copied?',
+    'Where should the CS2 configs (Game State Integration + spectator bindings) be copied?',
     'Setup has detected your CS2 config folder. If the path is incorrect, you can change it below.' + #13#10 + #13#10 +
     'The config folder is typically located at:' + #13#10 +
     'Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg',
@@ -123,11 +123,10 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
+  ConfigFiles: array[0..1] of String;
   SourceFile: String;
   DestFile: String;
-  ConfigDir: String;
-  SecretsFile: String;
-  SecretsContent: TArrayOfString;
+  I: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -135,28 +134,35 @@ begin
     if WizardIsTaskSelected('copygsiconfig') then
     begin
       CS2ConfigPath := CS2ConfigPage.Values[0];
-      
+      // GSI config (game data for the app) and the spectator key bindings
+      // (needed for "exec spectator_bindings" in the CS2 console)
+      ConfigFiles[0] := 'gamestate_integration_autodirector.cfg';
+      ConfigFiles[1] := 'spectator_bindings.cfg';
+
       if DirExists(CS2ConfigPath) then
       begin
-        SourceFile := ExpandConstant('{app}\config\gamestate_integration_autodirector.cfg');
-        DestFile := CS2ConfigPath + '\gamestate_integration_autodirector.cfg';
-        
-        // Copy config file silently (no success popup)
-        if not CopyFile(SourceFile, DestFile, False) then
+        for I := 0 to 1 do
         begin
-          MsgBox('Failed to copy config file to:' + #13#10 + 
-                 CS2ConfigPath + #13#10 + #13#10 +
-                 'Please copy manually from:' + #13#10 +
-                 ExpandConstant('{app}\config\gamestate_integration_autodirector.cfg'),
-                 mbError, MB_OK);
+          SourceFile := ExpandConstant('{app}\config\') + ConfigFiles[I];
+          DestFile := CS2ConfigPath + '\' + ConfigFiles[I];
+
+          // Copy config file silently (no success popup)
+          if not CopyFile(SourceFile, DestFile, False) then
+          begin
+            MsgBox('Failed to copy config file to:' + #13#10 +
+                   CS2ConfigPath + #13#10 + #13#10 +
+                   'Please copy manually from:' + #13#10 +
+                   SourceFile,
+                   mbError, MB_OK);
+          end;
         end;
       end
       else
       begin
-        MsgBox('CS2 config folder not found:' + #13#10 + 
+        MsgBox('CS2 config folder not found:' + #13#10 +
                CS2ConfigPath + #13#10 + #13#10 +
-               'Please manually copy:' + #13#10 +
-               ExpandConstant('{app}\config\gamestate_integration_autodirector.cfg') + #13#10 + #13#10 +
+               'Please manually copy both files from:' + #13#10 +
+               ExpandConstant('{app}\config') + #13#10 + #13#10 +
                'To your CS2 config folder.',
                mbError, MB_OK);
       end;

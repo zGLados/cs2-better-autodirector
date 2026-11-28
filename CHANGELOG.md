@@ -22,6 +22,7 @@
 - **Faster camera switches**: a switch used to press the number key 3 times with long holds (~1.15 s, blocking the main loop), so the camera often arrived after the kill. Now the key is pressed once and the switch is confirmed via GSI; it is only repeated if CS2 did not switch (max 3 attempts).
 - **Own switches were undone**: right after a switch GSI still reports the previous player for a moment, and the director "synced" back to it. This stale value is now ignored for 2 s after a switch.
 - **Installer build**: removed the reference to the deleted `config/secrets.example.json`.
+- **Installer copied only the GSI config**: `spectator_bindings.cfg` is now copied to the CS2 cfg folder too, so `exec spectator_bindings` works right after installing. Removed unused FACEIT leftovers from the installer script.
 - **Settings page showed defaults while stopped**: opening the settings before starting showed (and on save wrote) the default values instead of the saved ones.
 - **Dashboard layout at the default window size**: the two-column layout only started above 1400 px, so the default 1400×900 window showed one column; the right column was also cut off at the edge.
 - **Dashboard polling**: going to the settings and back started an extra polling timer each time; Start/Stop buttons and the log are now restored when coming back.
