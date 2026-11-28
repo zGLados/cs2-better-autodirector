@@ -1,6 +1,6 @@
 # CS2 Better Auto Director - Changelog
 
-## Unreleased
+## Version 0.4.1 (Current)
 
 ### New Features
 - **Update check**: on start the app asks GitHub once for the latest release and shows a notice in the dashboard when a newer version exists (can be switched off in Settings → Updates).
